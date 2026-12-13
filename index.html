@@ -32,6 +32,10 @@
       height: 100dvh;
       background: #000000;
       overflow: hidden;
+      touch-action: none;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
     #unity-stage {
       position: relative;
@@ -39,6 +43,8 @@
       height: 100%;
       background: #000000;
       overflow: hidden;
+      touch-action: none;
+      -webkit-touch-callout: none;
     }
     #unity-canvas {
       display: block;
@@ -46,6 +52,11 @@
       height: 100%;
       background: #000000;
       outline: none;
+      touch-action: none;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
     #trm-rotate-overlay {
       position: fixed;
@@ -498,6 +509,33 @@
             }
           }
         };
+      })();
+
+      // iOS Safari Web Audio gesture unlock: resume Unity's WEBAudio context synchronously
+      // inside DOM touch/pointer/click gestures so IMGUI OnGUI PlayOneShot is immediately audible.
+      (function setupIosWebAudioUnlock() {
+        var unlocked = false;
+        function tryUnlockAudio() {
+          try {
+            var mod = unityInstanceRef && unityInstanceRef.Module;
+            var webAudio = (mod && mod.WEBAudio) || window.WEBAudio;
+            if (webAudio && webAudio.audioContext) {
+              var ctx = webAudio.audioContext;
+              if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+                ctx.resume().then(function () {
+                  if (ctx.state === "running") unlocked = true;
+                }).catch(function () {});
+              } else if (ctx.state === "running") {
+                unlocked = true;
+              }
+            }
+          } catch (e) {}
+          window.__trmAudioUnlocked = unlocked;
+        }
+        var evts = ["touchstart", "touchend", "pointerdown", "click"];
+        for (var i = 0; i < evts.length; i++) {
+          window.addEventListener(evts[i], tryUnlockAudio, { passive: true, capture: true });
+        }
       })();
 
       var buildUrl = "Build";
