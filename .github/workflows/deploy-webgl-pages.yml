@@ -1,0 +1,51 @@
+name: Deploy TRM V6.1 WebGL to GitHub Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_label:
+        description: 'Release tag or note (e.g. V6.1-6bc3e32)'
+        required: true
+        default: 'V6.1-6bc3e32'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout compiled WebGL artifact branch
+        uses: actions/checkout@v4
+
+      - name: Verify required Unity WebGL runtime artifacts
+        run: |
+          for f in index.html Build/WebGL.wasm Build/WebGL.data Build/WebGL.framework.js Build/WebGL.loader.js; do
+            if [ ! -f "$f" ]; then
+              echo "FATAL: Missing required WebGL artifact: $f"
+              exit 1
+            fi
+          done
+          touch .nojekyll
+          ls -lh index.html Build/ media/ 2>/dev/null || true
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload compiled WebGL bundle only
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
