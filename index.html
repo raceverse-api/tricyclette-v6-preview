@@ -6,6 +6,13 @@
   <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Tricyclette Racing Manager</title>
   <style>
+    @font-face {
+      font-family: "TrmRajdhani";
+      src: url("media/Rajdhani-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
     :root {
       --sat: env(safe-area-inset-top, 0px);
       --sar: env(safe-area-inset-right, 0px);
@@ -106,39 +113,135 @@
       position: fixed;
       inset: 0;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 14px;
+      padding: max(16px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
       background: #000000;
       color: #EDEBE7;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       z-index: 10;
-      transition: opacity 180ms ease-out;
     }
     #trm-boot-overlay.hidden {
-      opacity: 0;
+      display: none;
       pointer-events: none;
     }
-    #trm-boot-title {
-      font-size: 14px;
-      letter-spacing: 0.24em;
+    #trm-boot-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 2.4vh, 18px);
+      width: 100%;
+      max-width: 420px;
+      opacity: 1;
+      transition: opacity 140ms ease-out;
+    }
+    #trm-boot-group.fading {
+      opacity: 0;
+    }
+    #trm-boot-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(4px, 1vh, 8px);
+    }
+    #trm-boot-logo {
+      display: block;
+      width: clamp(196px, 24.2vw, 310px);
+      aspect-ratio: 4 / 1;
+      height: auto;
+      object-fit: contain;
+    }
+    #trm-boot-subtitle {
+      font-family: "TrmRajdhani", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-weight: 700;
+      font-size: clamp(12px, 1.35vw, 17px);
+      letter-spacing: 0.34em;
+      padding-left: 0.34em;
+      line-height: 1.1;
       text-transform: uppercase;
-      color: #FFE04D;
-      font-weight: 600;
+      color: #E6E8EE;
+      text-align: center;
+      white-space: nowrap;
+    }
+    #trm-boot-media {
+      position: relative;
+      width: min(252px, 35vw, calc(32.2vh * 16 / 9));
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000000;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    #trm-boot-video,
+    #trm-boot-poster {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center center;
+      background: #000000;
+      pointer-events: none;
+    }
+    #trm-boot-poster {
+      display: none;
+    }
+    #trm-boot-overlay.static-mode #trm-boot-video {
+      display: none;
+    }
+    #trm-boot-overlay.static-mode #trm-boot-poster {
+      display: block;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #trm-boot-video {
+        display: none;
+      }
+      #trm-boot-poster {
+        display: block;
+      }
+    }
+    #trm-boot-progress-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
     }
     #trm-boot-bar-track {
-      width: min(260px, 60vw);
+      width: min(280px, 64vw);
       height: 4px;
-      background: #24221F;
+      background: rgba(237, 235, 231, 0.16);
       border-radius: 2px;
       overflow: hidden;
     }
     #trm-boot-bar-fill {
       width: 0%;
       height: 100%;
-      background: #FFE04D;
+      background: linear-gradient(90deg, #F4C844 0%, #FFE04D 100%);
       transition: width 100ms linear;
+    }
+    #trm-boot-status {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(237, 235, 231, 0.72);
+    }
+    #trm-boot-error {
+      display: none;
+      max-width: min(380px, 84vw);
+      padding: 8px 12px;
+      border: 1px solid rgba(226, 90, 90, 0.55);
+      background: rgba(226, 90, 90, 0.12);
+      color: #FFB4B4;
+      font-size: 12px;
+      line-height: 1.4;
+      text-align: center;
+    }
+    #trm-boot-error.visible {
+      display: block;
     }
     #trm-safe-probe {
       position: fixed;
@@ -281,9 +384,22 @@
       </div>
     </div>
   </div>
-  <div id="trm-boot-overlay">
-    <div id="trm-boot-title">TRICYCLETTE RACING MANAGER</div>
-    <div id="trm-boot-bar-track"><div id="trm-boot-bar-fill"></div></div>
+  <div id="trm-boot-overlay" aria-live="polite">
+    <div id="trm-boot-group">
+      <div id="trm-boot-brand">
+        <img id="trm-boot-logo" src="media/logo_tricyclette_on_dark.png" alt="Tricyclette">
+        <div id="trm-boot-subtitle">RACING MANAGER</div>
+      </div>
+      <div id="trm-boot-media">
+        <video id="trm-boot-video" src="media/loading.mp4" poster="media/loading_poster.jpg" autoplay muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback"></video>
+        <img id="trm-boot-poster" src="media/loading_poster.jpg" alt="Tricyclette Racing Manager">
+      </div>
+      <div id="trm-boot-progress-wrap">
+        <div id="trm-boot-bar-track"><div id="trm-boot-bar-fill"></div></div>
+        <div id="trm-boot-status">PREPARING PADDOCK · 0%</div>
+        <div id="trm-boot-error" role="alert"></div>
+      </div>
+    </div>
   </div>
   <div id="trm-rotate-overlay" role="dialog" aria-modal="true" aria-live="polite" aria-hidden="true">
     <svg id="trm-rotate-icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -304,10 +420,68 @@
       var stage = document.querySelector("#unity-stage");
       var canvas = document.querySelector("#unity-canvas");
       var overlay = document.querySelector("#trm-boot-overlay");
+      var bootGroup = document.querySelector("#trm-boot-group");
       var rotateOverlay = document.querySelector("#trm-rotate-overlay");
       var barFill = document.querySelector("#trm-boot-bar-fill");
+      var bootStatus = document.querySelector("#trm-boot-status");
+      var bootError = document.querySelector("#trm-boot-error");
+      var bootVideo = document.querySelector("#trm-boot-video");
       var probe = document.querySelector("#trm-safe-probe");
       var unityInstanceRef = null;
+      var lastViewportSig = "";
+      var delayedSyncTimers = [];
+
+      var bootState = {
+        reducedMotion: !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches),
+        fallbackActive: false,
+        videoPlaying: false,
+        progressPct: 0,
+        hidden: false,
+        error: null
+      };
+      window.__trmBootState = bootState;
+
+      function enableBootStaticFallback() {
+        bootState.fallbackActive = true;
+        bootState.videoPlaying = false;
+        if (overlay) overlay.classList.add("static-mode");
+        if (bootVideo) {
+          try { bootVideo.pause(); } catch (e) {}
+        }
+      }
+
+      if (bootState.reducedMotion) {
+        enableBootStaticFallback();
+      } else if (bootVideo) {
+        bootVideo.muted = true;
+        bootVideo.defaultMuted = true;
+        bootVideo.playsInline = true;
+        bootVideo.addEventListener("playing", function () {
+          bootState.videoPlaying = true;
+        });
+        bootVideo.addEventListener("error", function () {
+          enableBootStaticFallback();
+        });
+        try {
+          var playPromise = bootVideo.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(function () {
+              enableBootStaticFallback();
+            });
+          }
+        } catch (e) {
+          enableBootStaticFallback();
+        }
+      }
+
+      function showBootError(msg) {
+        bootState.error = String(msg || "Unable to load WebGL runtime.");
+        if (bootStatus) bootStatus.textContent = "BOOT ERROR";
+        if (bootError) {
+          bootError.textContent = "Unable to start Tricyclette Racing Manager. Reload the page to try again.";
+          bootError.classList.add("visible");
+        }
+      }
 
       var CANONICAL_W = 932;
       var CANONICAL_H = 430;
@@ -380,11 +554,21 @@
         }
       }
 
-      function syncCanvasViewport() {
+      function syncCanvasViewport(forcePush) {
         var vv = window.visualViewport;
-        var vw = container ? container.clientWidth : (vv ? vv.width : window.innerWidth);
-        var vh = container ? container.clientHeight : (vv ? vv.height : window.innerHeight);
+        var vw = (vv && vv.width > 0) ? Math.round(vv.width) : (container ? container.clientWidth : window.innerWidth);
+        var vh = (vv && vv.height > 0) ? Math.round(vv.height) : (container ? container.clientHeight : window.innerHeight);
         var frame = computeUnifiedHostFrame(vw, vh);
+        var insets = readSafeAreaInsetsPx();
+        var dpr = window.devicePixelRatio || 1;
+        var sig = vw + "x" + vh + "@" + dpr.toFixed(2) + ":" +
+          insets.left.toFixed(0) + "," + insets.right.toFixed(0) + "," + insets.top.toFixed(0) + "," + insets.bottom.toFixed(0) +
+          ":" + frame.mode;
+
+        if (!forcePush && sig === lastViewportSig) {
+          return;
+        }
+        lastViewportSig = sig;
 
         if (rotateOverlay) {
           rotateOverlay.classList.toggle("visible", frame.isPortrait);
@@ -412,22 +596,33 @@
           isMobileHost: frame.isMobileHost,
           hasCoarsePointer: frame.hasCoarsePointer,
           isUltrawideFramed: frame.isUltrawideFramed,
-          dpr: window.devicePixelRatio || 1
+          dpr: dpr
         };
 
         pushViewportAndSafeAreaToUnity(frame);
       }
 
-      window.addEventListener("resize", syncCanvasViewport);
-      window.addEventListener("orientationchange", function () { setTimeout(syncCanvasViewport, 80); });
+      function scheduleDelayedSafeAreaResync() {
+        for (var i = 0; i < delayedSyncTimers.length; i++) {
+          clearTimeout(delayedSyncTimers[i]);
+        }
+        delayedSyncTimers = [
+          setTimeout(function () { syncCanvasViewport(false); }, 80),
+          setTimeout(function () { syncCanvasViewport(false); }, 260),
+          setTimeout(function () { syncCanvasViewport(true); }, 600)
+        ];
+      }
+
+      window.addEventListener("resize", function () { syncCanvasViewport(false); });
+      window.addEventListener("orientationchange", scheduleDelayedSafeAreaResync);
       if (window.visualViewport) {
-        window.visualViewport.addEventListener("resize", syncCanvasViewport);
-        window.visualViewport.addEventListener("scroll", syncCanvasViewport);
+        window.visualViewport.addEventListener("resize", function () { syncCanvasViewport(false); });
+        window.visualViewport.addEventListener("scroll", function () { syncCanvasViewport(false); });
       }
       if (typeof ResizeObserver !== "undefined") {
-        new ResizeObserver(syncCanvasViewport).observe(document.getElementById("unity-container"));
+        new ResizeObserver(function () { syncCanvasViewport(false); }).observe(document.getElementById("unity-container"));
       }
-      syncCanvasViewport();
+      syncCanvasViewport(true);
 
       // A-WEEKEND-LOADING-TRANSITION-01: Browser-native muted video/poster loading bridge
       (function setupWeekendLoadingOverlay() {
@@ -554,17 +749,41 @@
 
       var script = document.createElement("script");
       script.src = loaderUrl;
+      script.onerror = function () {
+        console.error("[TRM WebGL] Failed to load Unity loader script:", loaderUrl);
+        showBootError("Loader script failed to load.");
+      };
       script.onload = function () {
         createUnityInstance(canvas, config, function (progress) {
-          barFill.style.width = Math.round(progress * 100) + "%";
+          var pct = Math.round(progress * 100);
+          bootState.progressPct = pct;
+          barFill.style.width = pct + "%";
+          if (bootStatus) {
+            bootStatus.textContent = pct >= 90 ? "INITIALIZING TELEMETRY · " + pct + "%" : "PREPARING PADDOCK · " + pct + "%";
+          }
         }).then(function (unityInstance) {
           unityInstanceRef = unityInstance;
           window.unityInstance = unityInstance;
-          overlay.classList.add("hidden");
-          setTimeout(function () { if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay); }, 250);
-          syncCanvasViewport();
+          bootState.progressPct = 100;
+          barFill.style.width = "100%";
+          syncCanvasViewport(true);
+          scheduleDelayedSafeAreaResync();
+          // Clean sequential handoff: fade inner group to 0 over opaque #000000 backdrop first,
+          // then remove the overlay cleanly so the mandatory Unity Personal splash never overlaps the MP4 video.
+          if (bootGroup) bootGroup.classList.add("fading");
+          setTimeout(function () {
+            bootState.hidden = true;
+            if (bootVideo) {
+              try { bootVideo.pause(); } catch (e) {}
+            }
+            if (overlay) {
+              overlay.classList.add("hidden");
+              if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+            }
+          }, 160);
         }).catch(function (message) {
           console.error("[TRM WebGL] Boot error:", message);
+          showBootError(message);
         });
       };
       document.body.appendChild(script);
