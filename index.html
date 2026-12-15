@@ -706,28 +706,85 @@
         };
       })();
 
-      // iOS Safari Web Audio gesture unlock: resume Unity's WEBAudio context synchronously
-      // inside DOM touch/pointer/click gestures so IMGUI OnGUI PlayOneShot is immediately audible.
+      // Supported Web Audio gesture unlock (iOS Safari + desktop browsers):
+      // In Unity 6 WebGL, WEBAudio is closure-scoped inside WebGL.framework.js (not exposed on Module.WEBAudio).
+      // Track AudioContext instances created by Unity so real user gestures synchronously resume any
+      // suspended or iOS-interrupted AudioContext without autoplay hacks or fake playback.
       (function setupIosWebAudioUnlock() {
-        var unlocked = false;
+        var trackedContexts = [];
+        window.__trmTrackedAudioContexts = trackedContexts;
+        window.__trmAudioUnlocked = false;
+
+        function refreshUnlockFlag() {
+          var anyRunning = false;
+          for (var i = 0; i < trackedContexts.length; i++) {
+            var c = trackedContexts[i];
+            if (c && c.state === "running") {
+              anyRunning = true;
+              break;
+            }
+          }
+          window.__trmAudioUnlocked = anyRunning;
+          return anyRunning;
+        }
+
+        function registerContext(ctx) {
+          if (!ctx || trackedContexts.indexOf(ctx) !== -1) return ctx;
+          trackedContexts.push(ctx);
+          try {
+            if (typeof ctx.addEventListener === "function") {
+              ctx.addEventListener("statechange", refreshUnlockFlag);
+            }
+          } catch (e) {}
+          refreshUnlockFlag();
+          return ctx;
+        }
+
+        var NativeAC = window.AudioContext || window.webkitAudioContext;
+        if (typeof NativeAC === "function" && !NativeAC.__trmWrapped) {
+          var WrappedAC = function AudioContext(options) {
+            var instance = arguments.length > 0 ? new NativeAC(options) : new NativeAC();
+            return registerContext(instance);
+          };
+          WrappedAC.prototype = NativeAC.prototype;
+          WrappedAC.__trmWrapped = true;
+          try {
+            if (window.AudioContext) window.AudioContext = WrappedAC;
+            if (window.webkitAudioContext) window.webkitAudioContext = WrappedAC;
+          } catch (e) {}
+        }
+
         function tryUnlockAudio() {
           try {
             var mod = unityInstanceRef && unityInstanceRef.Module;
             var webAudio = (mod && mod.WEBAudio) || window.WEBAudio;
             if (webAudio && webAudio.audioContext) {
-              var ctx = webAudio.audioContext;
-              if (ctx.state === "suspended" && typeof ctx.resume === "function") {
-                ctx.resume().then(function () {
-                  if (ctx.state === "running") unlocked = true;
-                }).catch(function () {});
-              } else if (ctx.state === "running") {
-                unlocked = true;
+              registerContext(webAudio.audioContext);
+            }
+            for (var i = 0; i < trackedContexts.length; i++) {
+              var ctx = trackedContexts[i];
+              if (!ctx) continue;
+              if ((ctx.state === "suspended" || ctx.state === "interrupted") && typeof ctx.resume === "function") {
+                ctx.resume().then(refreshUnlockFlag).catch(function () {});
               }
             }
           } catch (e) {}
-          window.__trmAudioUnlocked = unlocked;
+          refreshUnlockFlag();
         }
-        var evts = ["touchstart", "touchend", "pointerdown", "click"];
+
+        window.__trmAudioDiag = function () {
+          var states = [];
+          for (var i = 0; i < trackedContexts.length; i++) {
+            states.push(trackedContexts[i] ? trackedContexts[i].state : "null");
+          }
+          return {
+            contextCount: trackedContexts.length,
+            states: states,
+            unlocked: refreshUnlockFlag()
+          };
+        };
+
+        var evts = ["touchstart", "touchend", "pointerdown", "click", "keydown"];
         for (var i = 0; i < evts.length; i++) {
           window.addEventListener(evts[i], tryUnlockAudio, { passive: true, capture: true });
         }
